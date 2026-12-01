@@ -41,7 +41,12 @@ async function getList<T>(path: string): Promise<T[]> {
  */
 export function fileUrl(ref?: string | null): string {
   if (!ref) return "";
-  if (/^https?:\/\//i.test(ref)) return ref; // already absolute
+  if (/^https?:\/\//i.test(ref)) {
+    // Older uploads were saved as http:// (backend didn't see it was behind
+    // TLS). Upgrade them when the API is on https so mobile browsers don't
+    // balk at the insecure hop.
+    return BASE.startsWith("https://") ? ref.replace(/^http:\/\//i, "https://") : ref;
+  }
   let path = ref.startsWith("/") ? ref : `/${ref}`;
   // The backend only exposes uploads via /api/files/** — normalise bare paths.
   if (path.startsWith("/uploads/")) path = `/api/files${path}`;
