@@ -56,7 +56,24 @@ export function fileUrl(ref?: string | null): string {
 export const fetchEvents = () => getList<EventResponse>("/api/event");
 export const fetchNotifications = () =>
   getList<NotificationResponse>("/api/notification");
-export const fetchCategories = () => getList<CategoryResponse>("/api/category");
+
+/** A single notification, or null if it doesn't exist / the backend is down. */
+export async function fetchNotification(
+  uuid: string,
+): Promise<NotificationResponse | null> {
+  try {
+    const res = await fetch(`${BASE}/api/notification/${encodeURIComponent(uuid)}`, {
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return (json.data as NotificationResponse) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const fetchCategories =() => getList<CategoryResponse>("/api/category");
 
 /** Published messages (dignitary messages / notices) — only public ones. */
 export async function fetchPublishedMessages(): Promise<MessageResponse[]> {
